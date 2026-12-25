@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Mail, Phone, CheckCircle2 } from "lucide-react";
+import { Mail, Phone, CheckCircle2, ExternalLink } from "lucide-react";
 import { CONTACT_INFO } from "../data/bakeryData";
 import { InstagramIcon, FacebookIcon } from "./SocialIcons";
 
@@ -14,6 +14,7 @@ const ContactSection: React.FC = () => {
     message: "",
   });
   const [submitted, setSubmitted] = useState(false);
+  const [lastMailtoUrl, setLastMailtoUrl] = useState("");
 
   const handleChange = (
     e: React.ChangeEvent<
@@ -23,9 +24,47 @@ const ContactSection: React.FC = () => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
+  const buildEmailPayload = () => {
+    const subject = `Custom Order Inquiry: ${
+      formData.dessertType || "Dua Bakery Treats"
+    } — ${formData.name || "Guest"}`;
+
+    const bodyLines = [
+      `Name: ${formData.name}`,
+      `Email: ${formData.email}`,
+      `Phone: ${formData.phone}`,
+      `Type of Dessert: ${formData.dessertType || "Not specified"}`,
+      `Event Date: ${formData.eventDate || "Not specified"}`,
+      `Number of Guests: ${formData.guests || "Not specified"}`,
+      "",
+      "Message / Special Requests:",
+      formData.message || "None",
+    ];
+
+    return { subject, body: bodyLines.join("\n") };
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const { subject, body } = buildEmailPayload();
+
+    const mailtoUrl = `mailto:${CONTACT_INFO.email}?subject=${encodeURIComponent(
+      subject
+    )}&body=${encodeURIComponent(body)}`;
+
+    setLastMailtoUrl(mailtoUrl);
     setSubmitted(true);
+
+    // Open user's default email app without any backend
+    window.location.href = mailtoUrl;
+  };
+
+  const openGmailCompose = () => {
+    const { subject, body } = buildEmailPayload();
+    const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
+      CONTACT_INFO.email
+    )}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    window.open(gmailUrl, "_blank", "noopener,noreferrer");
   };
 
   return (
@@ -108,37 +147,48 @@ const ContactSection: React.FC = () => {
           <div className="lg:col-span-7">
             <div className="rounded-[2rem] bg-white/90 border border-[#E8D8C5] shadow-card p-6 sm:p-10">
               {submitted ? (
-                <div className="text-center py-12 space-y-4">
+                <div className="text-center py-10 space-y-4">
                   <div className="w-14 h-14 rounded-full bg-[#E9DDF5] text-[#51324F] flex items-center justify-center mx-auto">
                     <CheckCircle2 size={30} />
                   </div>
                   <h3 className="text-3xl font-semibold text-[#51324F]">
-                    Inquiry Preview Ready
+                    Opening Your Email Draft
                   </h3>
                   <p className="text-sm text-[#59443B]/85 max-w-md mx-auto">
-                    Thank you, {formData.name || "friend"}! This frontend form
-                    is ready to be connected to your backend or email service.
-                    In the meantime, please reach out directly via{" "}
-                    <a
-                      href={CONTACT_INFO.emailHref}
-                      className="text-[#A66A91] underline"
-                    >
+                    Your inquiry details for{" "}
+                    <strong className="text-[#51324F]">
                       {CONTACT_INFO.email}
-                    </a>{" "}
-                    or{" "}
-                    <a
-                      href={CONTACT_INFO.phoneHref}
-                      className="text-[#A66A91] underline"
-                    >
-                      {CONTACT_INFO.phoneDisplay}
-                    </a>
-                    .
+                    </strong>{" "}
+                    have been prepared. If your mail app didn&apos;t open
+                    automatically, use one of the buttons below:
                   </p>
+
+                  <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                    {lastMailtoUrl && (
+                      <a
+                        href={lastMailtoUrl}
+                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#51324F] text-[#FFF8F0] text-sm font-medium hover:bg-[#A66A91] transition-colors"
+                      >
+                        <Mail size={16} />
+                        Open Default Mail App
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      onClick={openGmailCompose}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#E9DDF5] text-[#51324F] text-sm font-medium hover:bg-[#A66A91] hover:text-[#FFF8F0] transition-colors"
+                    >
+                      <ExternalLink size={16} />
+                      Open in Gmail
+                    </button>
+                  </div>
+
                   <button
+                    type="button"
                     onClick={() => setSubmitted(false)}
-                    className="mt-4 px-6 py-2.5 rounded-full border border-[#51324F]/30 text-sm font-medium text-[#51324F] hover:bg-[#E9DDF5] transition-colors"
+                    className="mt-2 px-6 py-2.5 rounded-full border border-[#51324F]/30 text-sm font-medium text-[#51324F] hover:bg-[#E9DDF5] transition-colors"
                   >
-                    Send Another Inquiry
+                    Edit / Send Another Inquiry
                   </button>
                 </div>
               ) : (
@@ -264,8 +314,8 @@ const ContactSection: React.FC = () => {
                     Send an Inquiry
                   </button>
                   <p className="text-xs text-center text-[#59443B]/65">
-                    Frontend-ready inquiry form. Connect to your preferred email
-                    or backend service to receive live submissions.
+                    Opens your email app with all form details pre-filled to{" "}
+                    {CONTACT_INFO.email} — no backend required.
                   </p>
                 </form>
               )}
